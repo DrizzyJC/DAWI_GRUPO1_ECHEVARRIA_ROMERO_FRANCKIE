@@ -1,0 +1,109 @@
+<form [formGroup]="form" (ngSubmit)="generar()" novalidate>
+  <p class="text-body-secondary">
+    Genera un ítem del mismo motivo e importe para cada puesto activo que elija, por ejemplo la cuota ordinaria del mes para todo el mercado.
+  </p>
+
+  @if (errorForm(); as m) {
+    <div class="alert alert-danger" role="alert">{{ m }}</div>
+  }
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <label class="form-label" for="dm-motivo">Motivo de cobro</label>
+      <select id="dm-motivo" class="form-select" formControlName="motivoCobroId" [class.is-invalid]="malo('motivoCobroId')">
+        <option [ngValue]="0" disabled>Elija un motivo</option>
+        @for (m of motivos(); track m.id) {
+          <option [ngValue]="m.id">{{ m.nombre }}</option>
+        }
+      </select>
+      <div class="invalid-feedback">Elija el motivo del cargo.</div>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="dm-importe">Importe por puesto</label>
+      <div class="input-group has-validation">
+        <span class="input-group-text">S/</span>
+        <input id="dm-importe" type="number" step="0.01" min="0" class="form-control" formControlName="importe" placeholder="0.00" [class.is-invalid]="malo('importe')" />
+        <div class="invalid-feedback">Mayor que cero.</div>
+      </div>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label" for="dm-desc">Descripción <span class="text-body-secondary fw-normal">(opcional)</span></label>
+      <input id="dm-desc" class="form-control" formControlName="descripcion" placeholder="Por ejemplo: Cuota de enero" [class.is-invalid]="malo('descripcion')" />
+      <div class="invalid-feedback">Admite hasta 150 caracteres.</div>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="dm-fecha">Fecha de emisión</label>
+      <input id="dm-fecha" type="date" class="form-control" formControlName="fechaEmision" [max]="hoy" [class.is-invalid]="malo('fechaEmision')" />
+      <div class="invalid-feedback">Indique la fecha.</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="dm-filtro">Aplicar a</label>
+      <select id="dm-filtro" class="form-select" formControlName="filtro">
+        <option [value]="FiltroMasivo.TODOS">Todos los puestos activos</option>
+        <option [value]="FiltroMasivo.SOLO_SOCIOS">Solo puestos de socios</option>
+        <option [value]="FiltroMasivo.ASOCIACION">Solo puestos de la asociación</option>
+        <option [value]="FiltroMasivo.SECTOR">Los puestos de un sector</option>
+        <option [value]="FiltroMasivo.SOCIO">Los puestos de un socio</option>
+        <option [value]="FiltroMasivo.SELECCION">Puestos que elija uno por uno</option>
+      </select>
+    </div>
+    @if (form.controls.filtro.value === FiltroMasivo.SECTOR) {
+      <div class="col-md-5">
+        <label class="form-label" for="dm-sector">Sector</label>
+        <select id="dm-sector" class="form-select" formControlName="sector" [class.is-invalid]="intentado() && !form.controls.sector.value">
+          <option value="" disabled>Elija un sector</option>
+          @for (s of sectores(); track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+        <div class="invalid-feedback">Elija el sector.</div>
+      </div>
+    }
+    @if (form.controls.filtro.value === FiltroMasivo.SOCIO) {
+      <div class="col-md-5">
+        <label class="form-label">Socio</label>
+        <app-socio-picker [seleccionado]="socioSel()" (elegido)="socioSel.set($event)" (limpiar)="socioSel.set(null)" />
+        @if (intentado() && !socioSel()) {
+          <div class="text-danger small mt-1">Elija el socio.</div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (form.controls.filtro.value === FiltroMasivo.SELECCION) {
+    <div class="mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Puestos que recibirán el cargo</h2>
+        <span class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="marcarTodos(true)">Marcar todos</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="marcarTodos(false)">Quitar todos</button>
+        </span>
+      </div>
+      <div class="border rounded bg-white p-2" style="max-height: 16rem; overflow-y: auto">
+        <div class="row g-1">
+          @for (p of puestos(); track p.id) {
+            <div class="col-sm-6 col-lg-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" [id]="'dm-p' + p.id" [checked]="seleccion().has(p.id)" (change)="alternar(p.id)" />
+                <label class="form-check-label" [for]="'dm-p' + p.id">
+                  <span class="chapa">{{ p.codigo }}</span>
+                  <span class="small text-body-secondary ms-1">{{ p.socioNombre ?? 'Asociación' }}</span>
+                </label>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 border-top pt-3">
+    <div>
+      <div class="text-body-secondary">
+        Llegará a <strong>{{ alcance().length }}</strong> {{ alcance().length === 1 ? 'puesto' : 'puestos' }}
+      </div>
+      <div class="total-grande">{{ totalPrevisto().toFixed(2) }} <span class="fs-5">soles en total</span></div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg" [disabled]="enviando()">Generar cargos</button>
+  </div>
+</form>

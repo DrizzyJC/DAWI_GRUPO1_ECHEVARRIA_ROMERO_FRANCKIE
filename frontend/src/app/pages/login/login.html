@@ -1,0 +1,70 @@
+<div class="login">
+  <aside class="login-marca">
+    <div class="toldo" aria-hidden="true"></div>
+    <div class="login-marca-cuerpo">
+      <p class="marca-titulo">MercaGestión</p>
+      <p class="marca-texto">Padrón de socios, puestos y cobranzas de la asociación de comerciantes del mercado.</p>
+    </div>
+    <div class="cartel" aria-hidden="true">
+      @for (m of muestras; track m) {
+        <span class="chapa">{{ m }}</span>
+      }
+    </div>
+  </aside>
+
+  <main class="login-formulario">
+    <form class="login-caja" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      <h1 class="h2 mb-1">Ingrese a su cuenta</h1>
+      <p class="text-body-secondary mb-4">Use el usuario que le asignó el administrador.</p>
+
+      @if (error(); as e) {
+        <div class="alert alert-danger" role="alert">{{ e }}</div>
+      }
+
+      <div class="mb-3">
+        <label for="usuario" class="form-label">Usuario</label>
+        <input id="usuario" class="form-control" formControlName="username" autocomplete="username" [class.is-invalid]="malo('username')" />
+        <div class="invalid-feedback">Escriba su usuario.</div>
+      </div>
+
+      <div class="mb-4">
+        <label for="clave" class="form-label">Contraseña</label>
+        <div class="input-group has-validation">
+          <input
+            id="clave"
+            class="form-control"
+            formControlName="password"
+            autocomplete="current-password"
+            [type]="verClave() ? 'text' : 'password'"
+            [class.is-invalid]="malo('password')"
+          />
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="verClave.set(!verClave())"
+            [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+          >
+            <i class="bi" [class.bi-eye]="!verClave()" [class.bi-eye-slash]="verClave()" aria-hidden="true"></i>
+          </button>
+          <div class="invalid-feedback">Escriba su contraseña.</div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary w-100" type="submit" [disabled]="enviando()">
+        {{ enviando() ? 'Ingresando…' : 'Ingresar' }}
+      </button>
+
+      @if (demo) {
+        <div class="mt-4 pt-3 border-top">
+          <p class="small text-body-secondary mb-2">
+            Modo de demostración: no hace falta el servidor. Elija una cuenta de ejemplo y pulse Ingresar.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="usar('admin', 'admin123')">Cuenta de administrador</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="usar('cajero', 'cajero123')">Cuenta de cajero</button>
+          </div>
+        </div>
+      }
+    </form>
+  </main>
+</div>

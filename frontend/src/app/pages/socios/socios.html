@@ -1,0 +1,136 @@
+<header class="pagina-cabecera">
+  <div>
+    <h1>Socios</h1>
+    <p class="text-body-secondary mb-0">
+      Padrón de la asociación. Un socio no se elimina: si deja de participar se desactiva y conserva su historial.
+    </p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="nuevo()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo socio
+  </button>
+</header>
+
+<section class="panel">
+  <div class="row g-2 mb-3">
+    <div class="col-md-6 col-lg-5">
+      <input #buscador type="search" class="form-control" placeholder="Buscar por DNI o nombre" aria-label="Buscar socio" (input)="buscar(buscador.value)" />
+    </div>
+    <div class="col-md-4 col-lg-3">
+      <select #estado class="form-select" aria-label="Filtrar por estado" (change)="filtrarEstado(estado.value)">
+        <option value="">Todos los estados</option>
+        <option [value]="Estado.ACTIVO">Activos</option>
+        <option [value]="Estado.INACTIVO">Inactivos</option>
+      </select>
+    </div>
+  </div>
+
+  @if (lista.error(); as e) {
+    <div class="alert alert-danger" role="alert">{{ e }}</div>
+  }
+
+  <div class="table-responsive">
+    <table class="table libro align-middle">
+      <thead>
+        <tr>
+          <th>DNI</th>
+          <th>Socio</th>
+          <th>Teléfono</th>
+          <th class="num">Puestos</th>
+          <th>Estado</th>
+          <th class="text-end"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of lista.pagina()?.content ?? []; track s.id) {
+          <tr>
+            <td>{{ s.dni }}</td>
+            <td>
+              <span class="fw-semibold">{{ s.nombres }} {{ s.apellidos }}</span>
+              @if (s.correo) {
+                <div class="small text-body-secondary">{{ s.correo }}</div>
+              }
+            </td>
+            <td>{{ s.telefono || 'Sin teléfono' }}</td>
+            <td class="num">{{ s.cantidadPuestos }}</td>
+            <td>
+              <span [class]="'estado estado-' + (s.estado | lowercase)">{{ s.estado | lowercase }}</span>
+            </td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editar(s)" title="Editar socio" [attr.aria-label]="'Editar a ' + s.nombres + ' ' + s.apellidos">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </button>
+              <a class="btn btn-sm btn-outline-secondary" routerLink="/puestos" [queryParams]="{ socioId: s.id }" title="Ver sus puestos" [attr.aria-label]="'Ver los puestos de ' + s.nombres">
+                <i class="bi bi-shop" aria-hidden="true"></i>
+              </a>
+              <a class="btn btn-sm btn-outline-secondary" routerLink="/cuentas" [queryParams]="{ titular: s.id }" title="Ver estado de cuenta" [attr.aria-label]="'Ver el estado de cuenta de ' + s.nombres">
+                <i class="bi bi-journal-text" aria-hidden="true"></i>
+              </a>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                (click)="cambiarEstado(s)"
+                [title]="s.estado === Estado.ACTIVO ? 'Desactivar socio' : 'Activar socio'"
+                [attr.aria-label]="(s.estado === Estado.ACTIVO ? 'Desactivar a ' : 'Activar a ') + s.nombres"
+              >
+                <i class="bi" [class.bi-person-dash]="s.estado === Estado.ACTIVO" [class.bi-person-check]="s.estado !== Estado.ACTIVO" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="text-center text-body-secondary py-4">
+              {{ lista.cargando() ? 'Cargando…' : 'No hay socios que coincidan con la búsqueda.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [datos]="lista.pagina()" (cambio)="lista.irA($event)" />
+</section>
+
+@if (editando(); as e) {
+  <app-modal [titulo]="e === 'nuevo' ? 'Nuevo socio' : 'Editar socio'" (cerrar)="cerrar()">
+    <form id="form-socio" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      @if (errorForm(); as m) {
+        <div class="alert alert-danger" role="alert">{{ m }}</div>
+      }
+      <div class="row g-3">
+        <div class="col-sm-4">
+          <label class="form-label" for="s-dni">DNI</label>
+          <input id="s-dni" class="form-control" formControlName="dni" inputmode="numeric" maxlength="8" autocomplete="off" [class.is-invalid]="malo('dni')" />
+          <div class="invalid-feedback">Escriba los 8 dígitos del DNI.</div>
+        </div>
+        <div class="col-sm-8">
+          <label class="form-label" for="s-telefono">Teléfono <span class="text-body-secondary fw-normal">(opcional)</span></label>
+          <input id="s-telefono" class="form-control" formControlName="telefono" inputmode="tel" [class.is-invalid]="malo('telefono')" />
+          <div class="invalid-feedback">Use solo números, espacios, guiones o el signo +.</div>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="s-nombres">Nombres</label>
+          <input id="s-nombres" class="form-control" formControlName="nombres" [class.is-invalid]="malo('nombres')" />
+          <div class="invalid-feedback">Escriba los nombres del socio.</div>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="s-apellidos">Apellidos</label>
+          <input id="s-apellidos" class="form-control" formControlName="apellidos" [class.is-invalid]="malo('apellidos')" />
+          <div class="invalid-feedback">Escriba los apellidos del socio.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="s-correo">Correo <span class="text-body-secondary fw-normal">(opcional)</span></label>
+          <input id="s-correo" type="email" class="form-control" formControlName="correo" [class.is-invalid]="malo('correo')" />
+          <div class="invalid-feedback">Escriba un correo válido, por ejemplo nombre&#64;correo.com.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="s-direccion">Dirección <span class="text-body-secondary fw-normal">(opcional)</span></label>
+          <input id="s-direccion" class="form-control" formControlName="direccion" [class.is-invalid]="malo('direccion')" />
+          <div class="invalid-feedback">La dirección admite hasta 150 caracteres.</div>
+        </div>
+      </div>
+    </form>
+    <div pie>
+      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+      <button type="submit" form="form-socio" class="btn btn-primary" [disabled]="guardando()">Guardar socio</button>
+    </div>
+  </app-modal>
+}

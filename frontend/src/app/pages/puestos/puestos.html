@@ -1,0 +1,183 @@
+<header class="pagina-cabecera">
+  <div>
+    <h1>Puestos</h1>
+    <p class="text-body-secondary mb-0">
+      Cada puesto tiene un código correlativo y un único dueño: un socio o la propia asociación. Un socio puede tener todos los puestos que necesite.
+    </p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="nuevo()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo puesto
+  </button>
+</header>
+
+<section class="panel">
+  @if (socioId()) {
+    <div class="alert alert-secondary d-flex flex-wrap justify-content-between align-items-center gap-2 py-2" role="status">
+      <span>
+        Mostrando solo los puestos de
+        <strong>{{ lista.pagina()?.content?.[0]?.socioNombre ?? 'este socio' }}</strong>.
+      </span>
+      <a routerLink="/puestos" class="btn btn-sm btn-outline-secondary">Ver todos los puestos</a>
+    </div>
+  }
+
+  <div class="row g-2 mb-3">
+    <div class="col-md-5">
+      <input #buscador type="search" class="form-control" placeholder="Buscar por código, sector, rubro o dueño" aria-label="Buscar puesto" (input)="buscar(buscador.value)" />
+    </div>
+    <div class="col-md-3">
+      <select #tipoSel class="form-select" aria-label="Filtrar por dueño" (change)="filtrarTipo(tipoSel.value)">
+        <option value="">Todos los dueños</option>
+        <option [value]="TipoPropietario.SOCIO">Puestos de socios</option>
+        <option [value]="TipoPropietario.ASOCIACION">Puestos de la asociación</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select #estadoSel class="form-select" aria-label="Filtrar por estado" (change)="filtrarEstado(estadoSel.value)">
+        <option value="">Todos los estados</option>
+        <option [value]="Estado.ACTIVO">Activos</option>
+        <option [value]="Estado.INACTIVO">Inactivos</option>
+      </select>
+    </div>
+  </div>
+
+  @if (lista.error(); as e) {
+    <div class="alert alert-danger" role="alert">{{ e }}</div>
+  }
+
+  <div class="table-responsive">
+    <table class="table libro align-middle">
+      <thead>
+        <tr>
+          <th>Puesto</th>
+          <th>Sector</th>
+          <th>Rubro</th>
+          <th class="num">Área (m²)</th>
+          <th>Dueño</th>
+          <th>Estado</th>
+          <th class="text-end"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of lista.pagina()?.content ?? []; track p.id) {
+          <tr>
+            <td><span class="chapa">{{ p.codigo }}</span></td>
+            <td>{{ p.sector }}</td>
+            <td>{{ p.rubro || 'Sin rubro' }}</td>
+            <td class="num">{{ p.areaM2 ?? '—' }}</td>
+            <td>
+              @if (p.tipoPropietario === TipoPropietario.ASOCIACION) {
+                <span class="fw-semibold">Asociación</span>
+              } @else {
+                <span class="fw-semibold">{{ p.socioNombre }}</span>
+                <div class="small text-body-secondary">DNI {{ p.socioDni }}</div>
+              }
+            </td>
+            <td>
+              <span [class]="'estado estado-' + (p.estado | lowercase)">{{ p.estado | lowercase }}</span>
+            </td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editar(p)" title="Editar puesto" [attr.aria-label]="'Editar el puesto ' + p.codigo">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </button>
+              <a
+                class="btn btn-sm btn-outline-secondary"
+                routerLink="/cuentas"
+                [queryParams]="{ titular: p.socioId ?? 'asociacion' }"
+                title="Ver estado de cuenta del dueño"
+                [attr.aria-label]="'Ver el estado de cuenta del dueño del puesto ' + p.codigo"
+              >
+                <i class="bi bi-journal-text" aria-hidden="true"></i>
+              </a>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                (click)="cambiarEstado(p)"
+                [title]="p.estado === Estado.ACTIVO ? 'Desactivar puesto' : 'Activar puesto'"
+                [attr.aria-label]="(p.estado === Estado.ACTIVO ? 'Desactivar el puesto ' : 'Activar el puesto ') + p.codigo"
+              >
+                <i class="bi" [class.bi-toggle-on]="p.estado === Estado.ACTIVO" [class.bi-toggle-off]="p.estado !== Estado.ACTIVO" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="text-center text-body-secondary py-4">
+              {{ lista.cargando() ? 'Cargando…' : 'No hay puestos que coincidan con la búsqueda.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [datos]="lista.pagina()" (cambio)="lista.irA($event)" />
+</section>
+
+@if (editando(); as e) {
+  <app-modal [titulo]="e === 'nuevo' ? 'Nuevo puesto' : 'Editar puesto'" (cerrar)="cerrar()">
+    <form id="form-puesto" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      @if (errorForm(); as m) {
+        <div class="alert alert-danger" role="alert">{{ m }}</div>
+      }
+      <div class="row g-3">
+        <div class="col-sm-5">
+          <label class="form-label" for="p-codigo">Código</label>
+          <input id="p-codigo" class="form-control" formControlName="codigo" maxlength="20" autocomplete="off" placeholder="Se asigna solo" />
+          <div class="form-text">
+            @if (e === 'nuevo') {
+              Déjelo vacío para usar el siguiente correlativo del sector.
+            } @else {
+              El código no cambia una vez asignado.
+            }
+          </div>
+        </div>
+        <div class="col-sm-7">
+          <label class="form-label" for="p-sector">Sector</label>
+          <input id="p-sector" class="form-control" formControlName="sector" list="lista-sectores" autocomplete="off" [class.is-invalid]="malo('sector')" />
+          <datalist id="lista-sectores">
+            @for (s of sectores(); track s) {
+              <option [value]="s"></option>
+            }
+          </datalist>
+          <div class="invalid-feedback">Escriba el sector, por ejemplo Frutas o Abarrotes.</div>
+        </div>
+        <div class="col-sm-8">
+          <label class="form-label" for="p-rubro">Rubro <span class="text-body-secondary fw-normal">(opcional)</span></label>
+          <input id="p-rubro" class="form-control" formControlName="rubro" [class.is-invalid]="malo('rubro')" />
+          <div class="invalid-feedback">El rubro admite hasta 60 caracteres.</div>
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label" for="p-area">Área en m² <span class="text-body-secondary fw-normal">(opcional)</span></label>
+          <input id="p-area" type="number" step="0.01" min="0" class="form-control" formControlName="areaM2" [class.is-invalid]="malo('areaM2')" />
+          <div class="invalid-feedback">Escriba un área mayor que cero.</div>
+        </div>
+
+        <div class="col-12">
+          <p class="form-label mb-1" id="p-dueno">Dueño del puesto</p>
+          <div role="radiogroup" aria-labelledby="p-dueno" class="mb-2">
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" id="p-socio" formControlName="tipoPropietario" [value]="TipoPropietario.SOCIO" />
+              <label class="form-check-label" for="p-socio">Un socio</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" id="p-asoc" formControlName="tipoPropietario" [value]="TipoPropietario.ASOCIACION" />
+              <label class="form-check-label" for="p-asoc">La asociación</label>
+            </div>
+          </div>
+          @if (tipo() === TipoPropietario.SOCIO) {
+            <app-socio-picker [seleccionado]="socioSel()" (elegido)="socioSel.set($event)" (limpiar)="socioSel.set(null)" />
+            @if (intentado() && !socioSel()) {
+              <div class="text-danger small mt-1">Elija el socio dueño del puesto.</div>
+            }
+          } @else {
+            <p class="text-body-secondary small mb-0">Los cobros de este puesto se registran a nombre de la asociación.</p>
+          }
+        </div>
+      </div>
+    </form>
+    <div pie>
+      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+      <button type="submit" form="form-puesto" class="btn btn-primary" [disabled]="guardando()">Guardar puesto</button>
+    </div>
+  </app-modal>
+}

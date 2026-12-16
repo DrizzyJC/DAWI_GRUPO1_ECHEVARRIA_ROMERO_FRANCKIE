@@ -1,0 +1,96 @@
+<section class="panel">
+  <div class="d-flex flex-wrap gap-3 align-items-end justify-content-between mb-3 no-print">
+    <div>
+      <label class="form-label" for="rc-fecha">Fecha</label>
+      <input #f id="rc-fecha" type="date" class="form-control" [value]="fecha()" [max]="hoy" (change)="cambiarFecha(f.value)" />
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="!datos()" (click)="exportar('pdf')">
+        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ demo ? 'Imprimir o guardar PDF' : 'Exportar a PDF' }}
+      </button>
+      <button type="button" class="btn btn-outline-secondary" [disabled]="!datos()" (click)="exportar('excel')">
+        <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> {{ demo ? 'Descargar para Excel' : 'Exportar a Excel' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as e) {
+    <div class="alert alert-danger" role="alert">{{ e }}</div>
+  }
+
+  @if (datos(); as d) {
+    <div #area class="reporte">
+      <h2 class="h3">Caja del {{ d.fecha | date: 'fullDate' }}</h2>
+
+      <div class="table-responsive">
+        <table class="table libro align-middle">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Titular</th>
+              <th>Medio de pago</th>
+              <th class="num">Ítems</th>
+              <th>Cajero</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of d.pagos; track p.id) {
+              <tr>
+                <td>{{ p.hora }}</td>
+                <td>{{ p.titular }}</td>
+                <td>{{ etiquetaMedio[p.medioPago] }}</td>
+                <td class="num">{{ p.cantidadItems }}</td>
+                <td>{{ p.usuario }}</td>
+                <td class="num">{{ p.total | currency: 'PEN' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center text-body-secondary py-4">No se registraron pagos en esta fecha.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (d.pagos.length > 0) {
+        <div class="row g-4 mt-1">
+          <div class="col-md-6">
+            <h3 class="h5">Por medio de pago</h3>
+            <table class="table libro">
+              <tbody>
+                @for (m of d.porMedioPago; track m.medioPago) {
+                  <tr>
+                    <td>{{ etiquetaMedio[m.medioPago] }}</td>
+                    <td class="num text-body-secondary">{{ m.cantidad }} {{ m.cantidad === 1 ? 'pago' : 'pagos' }}</td>
+                    <td class="num">{{ m.total | currency: 'PEN' : 'symbol' : '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="col-md-6">
+            <h3 class="h5">Por cajero</h3>
+            <table class="table libro">
+              <tbody>
+                @for (u of d.porUsuario; track u.usuario) {
+                  <tr>
+                    <td>{{ u.usuario }}</td>
+                    <td class="num text-body-secondary">{{ u.cantidad }} {{ u.cantidad === 1 ? 'pago' : 'pagos' }}</td>
+                    <td class="num">{{ u.total | currency: 'PEN' : 'symbol' : '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-baseline border-top border-dark mt-3 pt-2">
+          <span class="h4 mb-0">Total del día</span>
+          <span class="total-grande">{{ d.totalGeneral | currency: 'PEN' : 'symbol' : '1.2-2' }}</span>
+        </div>
+      }
+    </div>
+  } @else if (cargando()) {
+    <p class="text-body-secondary mb-0">Cargando…</p>
+  }
+</section>

@@ -1,0 +1,101 @@
+<form [formGroup]="form" (ngSubmit)="generar()" novalidate>
+  <p class="text-body-secondary">Use esta opción para cargarle a un puesto uno o más cargos distintos, por ejemplo la cuota y la vigilancia del mes.</p>
+
+  @if (errorForm(); as m) {
+    <div class="alert alert-danger" role="alert">{{ m }}</div>
+  }
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-5">
+      <label class="form-label" for="di-puesto">Puesto</label>
+      <input
+        id="di-puesto"
+        class="form-control"
+        formControlName="puesto"
+        list="di-puestos"
+        autocomplete="off"
+        placeholder="Código, por ejemplo A-001"
+        [class.is-invalid]="malo('puesto') || (form.controls.puesto.value.trim() !== '' && !puestoElegido() && form.controls.puesto.dirty)"
+      />
+      <datalist id="di-puestos">
+        @for (p of puestos(); track p.id) {
+          <option [value]="p.codigo">{{ etiquetaPuesto(p) }}</option>
+        }
+      </datalist>
+      @if (puestoElegido(); as p) {
+        <div class="form-text">Dueño: <strong>{{ p.socioNombre ?? 'Asociación' }}</strong>. Sector {{ p.sector }}.</div>
+      } @else if (form.controls.puesto.dirty || form.controls.puesto.touched) {
+        <div class="invalid-feedback d-block">Escriba el código de un puesto activo.</div>
+      }
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="di-fecha">Fecha de emisión</label>
+      <input id="di-fecha" type="date" class="form-control" formControlName="fechaEmision" [max]="hoy" [class.is-invalid]="malo('fechaEmision')" />
+      <div class="invalid-feedback">Indique la fecha.</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="di-obs">Observación <span class="text-body-secondary fw-normal">(opcional)</span></label>
+      <input id="di-obs" class="form-control" formControlName="observacion" [class.is-invalid]="malo('observacion')" />
+      <div class="invalid-feedback">Admite hasta 200 caracteres.</div>
+    </div>
+  </div>
+
+  <h2 class="h5">Cargos</h2>
+  <div class="row g-2 small text-body-secondary d-none d-md-flex mb-1">
+    <div class="col-md-4">Motivo</div>
+    <div class="col-md-4">Descripción</div>
+    <div class="col-md-3">Importe</div>
+  </div>
+
+  <div formArrayName="items">
+    @for (grupo of items.controls; track grupo; let i = $index) {
+      <div class="row g-2 align-items-start mb-2" [formGroupName]="i">
+        <div class="col-md-4">
+          <select class="form-select" formControlName="motivoCobroId" [attr.aria-label]="'Motivo del cargo ' + (i + 1)" [class.is-invalid]="maloItem(grupo, 'motivoCobroId')">
+            <option [ngValue]="0" disabled>Elija un motivo</option>
+            @for (m of motivos(); track m.id) {
+              <option [ngValue]="m.id">{{ m.nombre }}</option>
+            }
+          </select>
+          <div class="invalid-feedback">Elija el motivo del cargo.</div>
+        </div>
+        <div class="col-md-4">
+          <input class="form-control" formControlName="descripcion" placeholder="Descripción (opcional)" [attr.aria-label]="'Descripción del cargo ' + (i + 1)" />
+        </div>
+        <div class="col-md-3">
+          <div class="input-group has-validation">
+            <span class="input-group-text">S/</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              class="form-control"
+              formControlName="importe"
+              placeholder="0.00"
+              [attr.aria-label]="'Importe del cargo ' + (i + 1)"
+              [class.is-invalid]="maloItem(grupo, 'importe')"
+            />
+            <div class="invalid-feedback">Mayor que cero.</div>
+          </div>
+        </div>
+        <div class="col-md-1">
+          <button type="button" class="btn btn-outline-secondary" (click)="quitarItem(i)" [disabled]="items.length === 1" [attr.aria-label]="'Quitar el cargo ' + (i + 1)" title="Quitar cargo">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <button type="button" class="btn btn-sm btn-outline-primary mt-1" (click)="agregarItem()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar otro cargo
+  </button>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 border-top mt-4 pt-3">
+    <div>
+      <span class="text-body-secondary">Total de la deuda</span>
+      <div class="total-grande">{{ total().toFixed(2) }} <span class="fs-5">soles</span></div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg" [disabled]="enviando()">Generar deuda</button>
+  </div>
+</form>

@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "MercaGestión (backend)",
+      "request": "launch",
+      "mainClass": "com.mercagestion.MercaGestionApplication",
+      "projectName": "mercagestion-backend",
+      "envFile": "${workspaceFolder}/.env"
+    }
+  ]
+}

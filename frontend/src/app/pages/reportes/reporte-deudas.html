@@ -1,0 +1,89 @@
+<section class="panel">
+  <div class="d-flex flex-wrap gap-3 align-items-end justify-content-between mb-3 no-print">
+    <div style="min-width: 18rem; max-width: 26rem; flex: 1">
+      <label class="form-label">Socio <span class="text-body-secondary fw-normal">(vacío: todos)</span></label>
+      <app-socio-picker [seleccionado]="socioSel()" [soloActivos]="false" (elegido)="elegir($event)" (limpiar)="limpiar()" />
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="!datos()" (click)="exportar('pdf')">
+        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ demo ? 'Imprimir o guardar PDF' : 'Exportar a PDF' }}
+      </button>
+      <button type="button" class="btn btn-outline-secondary" [disabled]="!datos()" (click)="exportar('excel')">
+        <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> {{ demo ? 'Descargar para Excel' : 'Exportar a Excel' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as e) {
+    <div class="alert alert-danger" role="alert">{{ e }}</div>
+  }
+
+  @if (datos(); as d) {
+    <div #area class="reporte">
+      <h2 class="h3">Deudas pendientes por socio</h2>
+      <p class="text-body-secondary">Generado el {{ d.generadoEn | date: 'dd/MM/yyyy HH:mm' }}. Solo incluye ítems pendientes de pago.</p>
+
+      @for (s of d.socios; track s.titular.socioId ?? 'asociacion') {
+        <div class="bloque-socio">
+          <h3>
+            <span>
+              {{ s.titular.nombre }}
+              @if (s.titular.dni) {
+                <small class="fs-6 text-body-secondary fw-normal ms-2">DNI {{ s.titular.dni }}</small>
+              }
+            </span>
+            <span class="num">{{ s.subtotal | currency: 'PEN' : 'symbol' : '1.2-2' }}</span>
+          </h3>
+          <div class="table-responsive">
+            <table class="table libro align-middle">
+              <thead>
+                <tr>
+                  <th>Puesto</th>
+                  <th>Motivo</th>
+                  <th>Emitido</th>
+                  <th class="num">Importe</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of s.puestos; track p.puestoCodigo) {
+                  @for (it of p.items; track it.itemId; let primero = $first) {
+                    <tr>
+                      <td>
+                        @if (primero) {
+                          <span class="chapa">{{ p.puestoCodigo }}</span>
+                        }
+                      </td>
+                      <td>
+                        {{ it.motivo }}
+                        @if (it.descripcion) {
+                          <div class="small text-body-secondary">{{ it.descripcion }}</div>
+                        }
+                      </td>
+                      <td>{{ it.fechaEmision | date: 'dd/MM/yyyy' }}</td>
+                      <td class="num">{{ it.importe | currency: 'PEN' : 'symbol' : '1.2-2' }}</td>
+                    </tr>
+                  }
+                  <tr class="subtotal">
+                    <td colspan="3">Subtotal del puesto {{ p.puestoCodigo }}</td>
+                    <td class="num">{{ p.subtotal | currency: 'PEN' : 'symbol' : '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      } @empty {
+        <p class="text-center text-body-secondary py-4 mb-0">No hay deudas pendientes.</p>
+      }
+
+      @if (d.socios.length > 0) {
+        <div class="d-flex justify-content-between align-items-baseline border-top border-dark pt-2">
+          <span class="h4 mb-0">Total pendiente ({{ d.cantidadItems }} {{ d.cantidadItems === 1 ? 'ítem' : 'ítems' }})</span>
+          <span class="total-grande">{{ d.totalGeneral | currency: 'PEN' : 'symbol' : '1.2-2' }}</span>
+        </div>
+      }
+    </div>
+  } @else if (cargando()) {
+    <p class="text-body-secondary mb-0">Cargando…</p>
+  }
+</section>

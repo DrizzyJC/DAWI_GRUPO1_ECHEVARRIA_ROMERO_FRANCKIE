@@ -1,0 +1,61 @@
+<header class="pagina-cabecera">
+  <div>
+    <h1>{{ saludo }}, {{ primerNombre() }}</h1>
+    <p class="text-body-secondary mb-0">{{ hoy | date: 'fullDate' }}</p>
+  </div>
+</header>
+
+@if (error(); as e) {
+  <div class="alert alert-danger" role="alert">{{ e }}</div>
+}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="panel">
+      <h2 class="h4">Situación de hoy</h2>
+      @if (resumen(); as r) {
+        <dl class="resumen">
+          <div>
+            <dt>Cobrado hoy</dt>
+            <dd>
+              {{ r.cobradoHoy | currency: 'PEN' : 'symbol' : '1.2-2' }}
+              <small>{{ r.pagosHoy }} {{ r.pagosHoy === 1 ? 'pago registrado' : 'pagos registrados' }}</small>
+            </dd>
+          </div>
+          <div>
+            <dt>Pendiente de cobro</dt>
+            <dd>
+              {{ r.deudaPendiente | currency: 'PEN' : 'symbol' : '1.2-2' }}
+              <small>{{ r.itemsPendientes }} {{ r.itemsPendientes === 1 ? 'cargo' : 'cargos' }} sin pagar</small>
+            </dd>
+          </div>
+          <div>
+            <dt>Socios activos</dt>
+            <dd>{{ r.sociosActivos }}</dd>
+          </div>
+          <div>
+            <dt>Puestos activos</dt>
+            <dd>{{ r.puestosActivos }}</dd>
+          </div>
+        </dl>
+      } @else if (!error()) {
+        <p class="text-body-secondary mb-0">Cargando…</p>
+      }
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="panel h-100">
+      <h2 class="h4">Qué puede hacer ahora</h2>
+      @for (p of pasos(); track p.ruta) {
+        <a class="paso" [routerLink]="p.ruta">
+          <i class="bi {{ p.icono }}" aria-hidden="true"></i>
+          <span>
+            <span class="paso-titulo">{{ p.titulo }}</span>
+            <span class="text-body-secondary">{{ p.detalle }}</span>
+          </span>
+        </a>
+      }
+    </section>
+  </div>
+</div>

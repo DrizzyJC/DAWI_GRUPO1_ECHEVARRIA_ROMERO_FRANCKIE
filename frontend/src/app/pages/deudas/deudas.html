@@ -1,0 +1,55 @@
+<header class="pagina-cabecera">
+  <div>
+    <h1>Generar deudas</h1>
+    <p class="text-body-secondary mb-0">
+      Cada cargo queda como un ítem independiente, con su motivo y su importe. No se calculan intereses ni fechas de vencimiento.
+    </p>
+  </div>
+</header>
+
+@if (error(); as e) {
+  <div class="alert alert-danger" role="alert">{{ e }}</div>
+} @else if (cargando()) {
+  <p class="text-body-secondary">Cargando…</p>
+} @else if (motivos().length === 0) {
+  <section class="panel text-center py-5">
+    <i class="bi bi-tags fs-1 text-body-secondary" aria-hidden="true"></i>
+    <h2 class="h4 mt-2">Primero cree un motivo de cobro</h2>
+    <p class="text-body-secondary mx-auto" style="max-width: 32rem">
+      Las deudas se generan por un motivo, como la cuota ordinaria o la vigilancia. No hay motivos activos todavía.
+    </p>
+    <a routerLink="/motivos" class="btn btn-primary">Ir a motivos de cobro</a>
+  </section>
+} @else {
+  <ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button type="button" class="nav-link" role="tab" [class.active]="pestana() === 'individual'" [attr.aria-selected]="pestana() === 'individual'" (click)="pestana.set('individual')">
+        Deuda de un puesto
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button type="button" class="nav-link" role="tab" [class.active]="pestana() === 'masiva'" [attr.aria-selected]="pestana() === 'masiva'" (click)="pestana.set('masiva')">
+        Un cargo para varios puestos
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button type="button" class="nav-link" role="tab" [class.active]="pestana() === 'carga'" [attr.aria-selected]="pestana() === 'carga'" (click)="pestana.set('carga')">
+        Desde un archivo
+      </button>
+    </li>
+  </ul>
+
+  <section class="panel">
+    @switch (pestana()) {
+      @case ('individual') {
+        <app-deuda-individual [motivos]="motivos()" [puestos]="puestos()" />
+      }
+      @case ('masiva') {
+        <app-deuda-masiva [motivos]="motivos()" [puestos]="puestos()" />
+      }
+      @case ('carga') {
+        <app-deuda-carga />
+      }
+    }
+  </section>
+}

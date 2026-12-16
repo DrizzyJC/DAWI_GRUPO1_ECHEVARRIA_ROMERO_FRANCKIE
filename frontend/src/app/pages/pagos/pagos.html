@@ -1,0 +1,173 @@
+<header class="pagina-cabecera">
+  <div>
+    <h1>Registrar pago</h1>
+    <p class="text-body-secondary mb-0">Busque al socio, marque lo que paga y entregue la constancia. Cada ítem se paga completo; no hay pagos parciales.</p>
+  </div>
+</header>
+
+<section class="panel mb-4">
+  <label class="form-label">Socio o asociación que paga</label>
+  <app-socio-picker
+    [seleccionado]="cuentaTitular.cuenta()?.titular ?? null"
+    [conAsociacion]="true"
+    [soloActivos]="false"
+    (elegido)="cuentaTitular.elegir($event)"
+    (limpiar)="cuentaTitular.limpiar()"
+  />
+</section>
+
+@if (cuentaTitular.error(); as e) {
+  <div class="alert alert-danger" role="alert">{{ e }}</div>
+}
+
+@if (cuentaTitular.cargando() && !cuentaTitular.cuenta()) {
+  <p class="text-body-secondary">Cargando…</p>
+}
+
+@if (cuentaTitular.cuenta(); as c) {
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <section class="panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h2 class="h4 mb-0">Ítems pendientes de {{ c.titular.nombre }}</h2>
+          @if (pendientes().length > 0) {
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" id="pg-todos" [checked]="todosMarcados()" (change)="marcarTodos(!todosMarcados())" />
+              <label class="form-check-label" for="pg-todos">Marcar todos</label>
+            </div>
+          }
+        </div>
+
+        @if (pendientes().length === 0) {
+          <div class="text-center py-4">
+            <i class="bi bi-check-circle fs-1" style="color: var(--mg-hierba)" aria-hidden="true"></i>
+            <p class="mb-0 mt-2 fw-semibold">No tiene ítems pendientes.</p>
+            <p class="text-body-secondary mb-0">Todo lo emitido a este titular ya está pagado o anulado.</p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table libro align-middle">
+              <thead>
+                <tr>
+                  <th><span class="visually-hidden">Marcar</span></th>
+                  <th>Puesto</th>
+                  <th>Motivo</th>
+                  <th>Emitido</th>
+                  <th class="num">Importe</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of pendientes(); track i.id) {
+                  <tr [class.table-active]="seleccion().has(i.id)">
+                    <td>
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        [id]="'pg-i' + i.id"
+                        [checked]="seleccion().has(i.id)"
+                        (change)="alternar(i.id)"
+                        [attr.aria-label]="'Pagar ' + i.motivo + ' del puesto ' + i.puestoCodigo"
+                      />
+                    </td>
+                    <td><span class="chapa">{{ i.puestoCodigo }}</span></td>
+                    <td>
+                      <label [for]="'pg-i' + i.id" class="mb-0">{{ i.motivo }}</label>
+                      @if (i.descripcion) {
+                        <div class="small text-body-secondary">{{ i.descripcion }}</div>
+                      }
+                    </td>
+                    <td>{{ i.fechaEmision | date: 'dd/MM/yyyy' }}</td>
+                    <td class="num">{{ i.importe | currency: 'PEN' : 'symbol' : '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+
+    <div class="col-lg-4">
+      <section class="panel position-sticky" style="top: 4.6rem">
+        <h2 class="h4">Resumen del pago</h2>
+        <p class="text-body-secondary mb-1">
+          {{ elegidos().length }} {{ elegidos().length === 1 ? 'ítem marcado' : 'ítems marcados' }}
+        </p>
+        <div class="total-grande mb-3">{{ total() | currency: 'PEN' : 'symbol' : '1.2-2' }}</div>
+
+        <p class="form-label mb-1" id="pg-medio">Medio de pago</p>
+        <div class="btn-group w-100 mb-3" role="group" aria-labelledby="pg-medio">
+          @for (m of medios; track m) {
+            <input type="radio" class="btn-check" name="medio-pago" [id]="'pg-m-' + m" [checked]="medio() === m" (change)="medio.set(m)" />
+            <label class="btn btn-outline-primary" [for]="'pg-m-' + m">{{ etiquetaCorta[m] }}</label>
+          }
+        </div>
+
+        @if (medio() !== MedioPago.EFECTIVO) {
+          <div class="mb-3">
+            <label class="form-label" for="pg-nro">Número de operación <span class="text-body-secondary fw-normal">(opcional)</span></label>
+            <input #nro id="pg-nro" class="form-control" maxlength="30" autocomplete="off" [value]="nroOperacion()" (input)="nroOperacion.set(nro.value)" />
+          </div>
+        }
+
+        <button type="button" class="btn btn-primary w-100 btn-lg" [disabled]="elegidos().length === 0 || registrando()" (click)="registrar()">
+          {{ registrando() ? 'Registrando…' : 'Registrar pago' }}
+        </button>
+        <p class="small text-body-secondary mt-2 mb-0">Se paga el importe completo de cada ítem marcado.</p>
+      </section>
+    </div>
+  </div>
+}
+
+@if (constancia(); as p) {
+  <app-modal titulo="Pago registrado" (cerrar)="constancia.set(null)">
+    <div #constanciaEl class="constancia">
+      <div class="d-flex justify-content-between align-items-baseline">
+        <h3>MercaGestión</h3>
+        <span class="small">Constancia N.° {{ numeroConstancia(p) }}</span>
+      </div>
+      <div class="small text-body-secondary">{{ p.fechaHora | date: 'dd/MM/yyyy HH:mm' }}</div>
+      <div class="linea"></div>
+      <div>
+        <span class="text-body-secondary">Pagó</span>
+        <div class="fw-semibold">{{ p.titular.nombre }}</div>
+        @if (p.titular.dni) {
+          <div class="small">DNI {{ p.titular.dni }}</div>
+        }
+      </div>
+      <div class="linea"></div>
+      <table>
+        <tbody>
+          @for (d of p.detalle; track d.itemId) {
+            <tr>
+              <td><span class="chapa" style="font-size: 0.85rem">{{ d.puestoCodigo }}</span></td>
+              <td class="px-2" style="text-align: left; white-space: normal">
+                {{ d.motivo }}
+                @if (d.descripcion) {
+                  <div class="small text-body-secondary">{{ d.descripcion }}</div>
+                }
+              </td>
+              <td>{{ d.importePagado | currency: 'PEN' : 'symbol' : '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="linea"></div>
+      <div class="total">
+        <span>Total pagado</span>
+        <span>{{ p.total | currency: 'PEN' : 'symbol' : '1.2-2' }}</span>
+      </div>
+      <div class="small mt-2">Medio de pago: {{ etiquetaMedio[p.medioPago] }}</div>
+      @if (p.nroOperacion) {
+        <div class="small">N.° de operación: {{ p.nroOperacion }}</div>
+      }
+      <div class="small">Recibido por: {{ p.usuario }}</div>
+      <div class="linea"></div>
+      <p class="small text-center text-body-secondary mb-0">Cada ítem fue pagado por su importe completo.</p>
+    </div>
+    <div pie>
+      <button type="button" class="btn btn-outline-secondary" (click)="constancia.set(null)">Cerrar</button>
+      <button type="button" class="btn btn-primary" (click)="imprimir(p)"><i class="bi bi-printer" aria-hidden="true"></i> Imprimir constancia</button>
+    </div>
+  </app-modal>
+}

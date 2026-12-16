@@ -1,0 +1,108 @@
+<header class="pagina-cabecera">
+  <div>
+    <h1>Estado de cuenta</h1>
+    <p class="text-body-secondary mb-0">Lo que un socio debe y lo que ya pagó, puesto por puesto. También puede consultar los puestos de la asociación.</p>
+  </div>
+</header>
+
+<section class="panel mb-4">
+  <label class="form-label">Socio o asociación</label>
+  <app-socio-picker
+    [seleccionado]="cuentaTitular.cuenta()?.titular ?? null"
+    [conAsociacion]="true"
+    [soloActivos]="false"
+    (elegido)="cuentaTitular.elegir($event)"
+    (limpiar)="cuentaTitular.limpiar()"
+  />
+</section>
+
+@if (cuentaTitular.error(); as e) {
+  <div class="alert alert-danger" role="alert">{{ e }}</div>
+}
+
+@if (cuentaTitular.cargando() && !cuentaTitular.cuenta()) {
+  <p class="text-body-secondary">Cargando…</p>
+}
+
+@if (cuentaTitular.cuenta(); as c) {
+  <section class="panel">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+      <div>
+        <h2 class="h3 mb-0">{{ c.titular.nombre }}</h2>
+        <p class="text-body-secondary mb-0">{{ c.titular.dni ? 'DNI ' + c.titular.dni : 'Puestos propios de la asociación' }}</p>
+      </div>
+      <dl class="d-flex gap-4 mb-0">
+        <div>
+          <dt class="fw-normal text-body-secondary small">Pendiente</dt>
+          <dd class="h4 mb-0 num" style="color: var(--mg-rocoto)">{{ c.totalPendiente | currency: 'PEN' : 'symbol' : '1.2-2' }}</dd>
+        </div>
+        <div>
+          <dt class="fw-normal text-body-secondary small">Pagado</dt>
+          <dd class="h4 mb-0 num" style="color: var(--mg-hierba)">{{ c.totalPagado | currency: 'PEN' : 'symbol' : '1.2-2' }}</dd>
+        </div>
+      </dl>
+      <a class="btn btn-primary" routerLink="/pagos" [queryParams]="{ titular: parametro(c.titular) }" [class.disabled]="c.totalPendiente === 0" [attr.aria-disabled]="c.totalPendiente === 0">
+        <i class="bi bi-cash-coin" aria-hidden="true"></i> Registrar pago
+      </a>
+    </div>
+
+    <div class="row g-2 mb-3">
+      <div class="col-sm-5 col-md-4 col-lg-3">
+        <select #estado class="form-select" aria-label="Filtrar los ítems por estado" (change)="cambiarFiltro(estado.value)">
+          <option [value]="EstadoItem.PENDIENTE">Solo pendientes</option>
+          <option [value]="EstadoItem.PAGADO">Solo pagados</option>
+          <option [value]="EstadoItem.ANULADO">Solo anulados</option>
+          <option value="TODOS">Todos los ítems</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table libro align-middle">
+        <thead>
+          <tr>
+            <th>Puesto</th>
+            <th>Emitido</th>
+            <th>Motivo</th>
+            <th class="num">Importe</th>
+            <th>Estado</th>
+            @if (auth.esAdministrador()) {
+              <th class="text-end"><span class="visually-hidden">Acciones</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of items(); track i.id) {
+            <tr>
+              <td><span class="chapa">{{ i.puestoCodigo }}</span></td>
+              <td>{{ i.fechaEmision | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                {{ i.motivo }}
+                @if (i.descripcion) {
+                  <div class="small text-body-secondary">{{ i.descripcion }}</div>
+                }
+              </td>
+              <td class="num">{{ i.importe | currency: 'PEN' : 'symbol' : '1.2-2' }}</td>
+              <td>
+                <span [class]="'estado estado-' + (i.estado | lowercase)">{{ i.estado | lowercase }}</span>
+              </td>
+              @if (auth.esAdministrador()) {
+                <td class="text-end">
+                  @if (i.estado === EstadoItem.PENDIENTE) {
+                    <button type="button" class="btn btn-sm btn-outline-danger" (click)="anular(i)">Anular</button>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="auth.esAdministrador() ? 6 : 5" class="text-center text-body-secondary py-4">
+                No hay ítems con ese estado.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

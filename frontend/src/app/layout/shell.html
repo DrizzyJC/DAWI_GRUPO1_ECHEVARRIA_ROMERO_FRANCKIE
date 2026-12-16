@@ -1,0 +1,82 @@
+<div class="app-shell">
+  <aside class="sidebar no-print" [class.abierto]="menuAbierto()" aria-label="Menú principal">
+    <div class="toldo" aria-hidden="true"></div>
+    <div class="marca">
+      <a routerLink="/" class="marca-nombre" (click)="menuAbierto.set(false)">MercaGestión</a>
+      <span class="marca-sub">Socios, puestos y cobranzas</span>
+    </div>
+    <nav>
+      @for (g of grupos(); track g.titulo) {
+        @if (g.titulo) {
+          <p class="nav-grupo">{{ g.titulo }}</p>
+        }
+        <ul class="nav flex-column">
+          @for (e of g.enlaces; track e.ruta) {
+            <li>
+              <a
+                class="nav-link"
+                [routerLink]="e.ruta"
+                routerLinkActive="activo"
+                [routerLinkActiveOptions]="{ exact: e.ruta === '/' }"
+                (click)="menuAbierto.set(false)"
+              >
+                <i class="bi {{ e.icono }}" aria-hidden="true"></i>{{ e.texto }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </nav>
+  </aside>
+
+  @if (menuAbierto()) {
+    <div class="sidebar-fondo no-print" (click)="menuAbierto.set(false)"></div>
+  }
+
+  <div class="contenido">
+    <header class="barra no-print">
+      <button type="button" class="btn btn-outline-secondary d-lg-none" (click)="menuAbierto.set(true)" aria-label="Abrir el menú">
+        <i class="bi bi-list" aria-hidden="true"></i>
+      </button>
+      <div class="d-flex align-items-center gap-3 ms-auto">
+        @if (demo) {
+          <span class="demo-aviso d-none d-md-inline">
+            Datos de demostración, guardados solo en este navegador.
+            <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" (click)="restablecer()">Restablecer</button>
+          </span>
+        }
+        @if (auth.sesion(); as s) {
+          <div class="position-relative">
+            <button
+              type="button"
+              class="btn usuario-boton"
+              aria-haspopup="true"
+              [attr.aria-expanded]="menuUsuario()"
+              (click)="menuUsuario.set(!menuUsuario())"
+            >
+              <span class="text-end d-none d-sm-block">
+                <span class="d-block fw-semibold lh-sm">{{ s.nombreCompleto }}</span>
+                <span class="d-block small text-body-secondary lh-sm">{{ etiquetaRol[s.rol] }}</span>
+              </span>
+              <i class="bi bi-person-circle fs-3" aria-hidden="true"></i>
+            </button>
+            @if (menuUsuario()) {
+              <div class="menu-fondo" (click)="menuUsuario.set(false)"></div>
+              <div class="dropdown-menu dropdown-menu-end show menu-usuario">
+                <button type="button" class="dropdown-item" (click)="abrirClave()">Cambiar contraseña</button>
+                <button type="button" class="dropdown-item" (click)="salir()">Cerrar sesión</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </header>
+    <main class="pagina">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+@if (cambiandoClave()) {
+  <app-cambiar-password (cerrar)="cambiandoClave.set(false)" />
+}

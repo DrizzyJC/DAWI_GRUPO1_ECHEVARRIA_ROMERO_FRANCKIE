@@ -1,0 +1,51 @@
+<p class="text-body-secondary">
+  Suba un archivo con un cargo por fila. Se revisa completo: si alguna fila tiene un error no se registra ninguna deuda y se le indica qué corregir.
+</p>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <label class="form-label" for="dc-archivo">Archivo CSV</label>
+    <input id="dc-archivo" type="file" class="form-control" accept=".csv,text/csv" (change)="elegir($event)" />
+    <div class="form-text">Columnas: puesto, motivo, descripcion, importe. La primera fila lleva los nombres de las columnas.</div>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button type="button" class="btn btn-primary" [disabled]="!archivo() || subiendo()" (click)="cargar()">
+        {{ subiendo() ? 'Revisando el archivo…' : 'Cargar deudas' }}
+      </button>
+      <button type="button" class="btn btn-outline-secondary" (click)="descargarPlantilla()">
+        <i class="bi bi-download" aria-hidden="true"></i> Descargar plantilla
+      </button>
+    </div>
+  </div>
+</div>
+
+@if (resultado(); as r) {
+  <div class="alert alert-success mt-4 mb-0" role="status">
+    <strong>Listo.</strong> Se registraron {{ r.totalItems }} {{ r.totalItems === 1 ? 'cargo' : 'cargos' }} por {{ soles(r.totalImporte) }}
+    (lote {{ r.loteId }}@if (r.nombreArchivo) {, archivo {{ r.nombreArchivo }}}).
+  </div>
+}
+
+@if (fallo(); as f) {
+  <div class="alert alert-danger mt-4" role="alert">{{ f.mensaje }}</div>
+  @if (f.errores.length > 0) {
+    <div class="table-responsive">
+      <table class="table libro align-middle">
+        <thead>
+          <tr>
+            <th class="num">Fila</th>
+            <th>Qué corregir</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of f.errores; track $index) {
+            <tr>
+              <td class="num">{{ e.fila }}</td>
+              <td>{{ e.mensaje }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

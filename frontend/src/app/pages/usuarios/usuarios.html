@@ -1,0 +1,98 @@
+<header class="pagina-cabecera">
+  <div>
+    <h1>Usuarios</h1>
+    <p class="text-body-secondary mb-0">
+      Quienes pueden ingresar al sistema. El administrador usa todas las funciones; el cajero solo registra pagos, consulta deudas y emite reportes.
+    </p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="nuevo()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo usuario
+  </button>
+</header>
+
+<section class="panel">
+  @if (error(); as e) {
+    <div class="alert alert-danger" role="alert">{{ e }}</div>
+  }
+  <div class="table-responsive">
+    <table class="table libro align-middle">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Nombre</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th class="text-end"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of usuarios(); track u.id) {
+          <tr>
+            <td class="fw-semibold">{{ u.username }}</td>
+            <td>{{ u.nombreCompleto }}</td>
+            <td>{{ etiquetaRol[u.rol] }}</td>
+            <td>
+              <span [class]="'estado ' + (u.activo ? 'estado-activo' : 'estado-inactivo')">{{ u.activo ? 'activo' : 'inactivo' }}</span>
+            </td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editar(u)">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Editar
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cambiarEstado(u)">
+                {{ u.activo ? 'Desactivar' : 'Activar' }}
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="text-center text-body-secondary py-4">{{ cargando() ? 'Cargando…' : 'No hay usuarios.' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (editando(); as e) {
+  <app-modal [titulo]="e === 'nuevo' ? 'Nuevo usuario' : 'Editar usuario'" (cerrar)="cerrar()">
+    <form id="form-usuario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      @if (errorForm(); as m) {
+        <div class="alert alert-danger" role="alert">{{ m }}</div>
+      }
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <label class="form-label" for="u-usuario">Usuario</label>
+          <input id="u-usuario" class="form-control" formControlName="username" autocomplete="off" [class.is-invalid]="malo('username')" />
+          <div class="invalid-feedback">De 3 a 40 caracteres: minúsculas, números, punto, guion o guion bajo.</div>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="u-rol">Rol</label>
+          <select id="u-rol" class="form-select" formControlName="rol">
+            @for (r of roles; track r) {
+              <option [value]="r">{{ etiquetaRol[r] }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="u-nombre">Nombre completo</label>
+          <input id="u-nombre" class="form-control" formControlName="nombreCompleto" [class.is-invalid]="malo('nombreCompleto')" />
+          <div class="invalid-feedback">Escriba el nombre de la persona.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="u-clave">
+            {{ e === 'nuevo' ? 'Contraseña' : 'Contraseña nueva' }}
+            @if (e !== 'nuevo') {
+              <span class="text-body-secondary fw-normal">(déjela vacía para no cambiarla)</span>
+            }
+          </label>
+          <input id="u-clave" type="password" class="form-control" formControlName="password" autocomplete="new-password" [class.is-invalid]="malo('password')" />
+          <div class="invalid-feedback">Use al menos 8 caracteres.</div>
+        </div>
+      </div>
+    </form>
+    <div pie>
+      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+      <button type="submit" form="form-usuario" class="btn btn-primary" [disabled]="guardando()">Guardar usuario</button>
+    </div>
+  </app-modal>
+}

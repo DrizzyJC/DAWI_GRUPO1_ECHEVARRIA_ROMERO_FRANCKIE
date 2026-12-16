@@ -1,0 +1,88 @@
+<header class="pagina-cabecera">
+  <div>
+    <h1>Motivos de cobro</h1>
+    <p class="text-body-secondary mb-0">
+      Son los conceptos por los que se cobra: cuota ordinaria, vigilancia, limpieza, agua, luz… Cada asociación define los suyos. Un motivo en uso no se borra: se desactiva.
+    </p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="nuevo()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo motivo
+  </button>
+</header>
+
+<section class="panel">
+  @if (error(); as e) {
+    <div class="alert alert-danger" role="alert">{{ e }}</div>
+  }
+
+  @if (!cargando() && motivos().length === 0 && !error()) {
+    <div class="text-center py-5">
+      <i class="bi bi-tags fs-1 text-body-secondary" aria-hidden="true"></i>
+      <h2 class="h4 mt-2">Todavía no hay motivos de cobro</h2>
+      <p class="text-body-secondary mx-auto" style="max-width: 32rem">
+        Cree el primero para poder generar deudas. Por ejemplo, «Cuota ordinaria» o «Vigilancia».
+      </p>
+      <button type="button" class="btn btn-primary" (click)="nuevo()">Crear el primer motivo</button>
+    </div>
+  } @else {
+    <div class="table-responsive">
+      <table class="table libro align-middle">
+        <thead>
+          <tr>
+            <th>Motivo</th>
+            <th>Descripción</th>
+            <th>Estado</th>
+            <th class="text-end"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of motivos(); track m.id) {
+            <tr>
+              <td class="fw-semibold">{{ m.nombre }}</td>
+              <td>{{ m.descripcion || 'Sin descripción' }}</td>
+              <td>
+                <span [class]="'estado ' + (m.activo ? 'estado-activo' : 'estado-inactivo')">{{ m.activo ? 'activo' : 'inactivo' }}</span>
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editar(m)">
+                  <i class="bi bi-pencil" aria-hidden="true"></i> Editar
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cambiarEstado(m)">
+                  {{ m.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="text-center text-body-secondary py-4">Cargando…</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (editando(); as e) {
+  <app-modal [titulo]="e === 'nuevo' ? 'Nuevo motivo de cobro' : 'Editar motivo de cobro'" (cerrar)="cerrar()">
+    <form id="form-motivo" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      @if (errorForm(); as m) {
+        <div class="alert alert-danger" role="alert">{{ m }}</div>
+      }
+      <div class="mb-3">
+        <label class="form-label" for="m-nombre">Nombre</label>
+        <input id="m-nombre" class="form-control" formControlName="nombre" placeholder="Por ejemplo: Cuota ordinaria" [class.is-invalid]="malo('nombre')" />
+        <div class="invalid-feedback">Escriba el nombre del motivo (hasta 80 caracteres).</div>
+      </div>
+      <div class="mb-1">
+        <label class="form-label" for="m-desc">Descripción <span class="text-body-secondary fw-normal">(opcional)</span></label>
+        <textarea id="m-desc" rows="2" class="form-control" formControlName="descripcion" [class.is-invalid]="malo('descripcion')"></textarea>
+        <div class="invalid-feedback">La descripción admite hasta 200 caracteres.</div>
+      </div>
+    </form>
+    <div pie>
+      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+      <button type="submit" form="form-motivo" class="btn btn-primary" [disabled]="guardando()">Guardar motivo</button>
+    </div>
+  </app-modal>
+}
